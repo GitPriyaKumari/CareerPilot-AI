@@ -21,87 +21,78 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
-    private final RefreshTokenService refreshTokenService;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
+        private final AuthenticationManager authenticationManager;
+        private final JwtService jwtService;
+        private final RefreshTokenService refreshTokenService;
 
-    @Override
-    public RegisterResponse register(RegisterRequest request) {
+        @Override
+        public RegisterResponse register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already registered.");
+                if (userRepository.existsByEmail(request.getEmail())) {
+                        throw new RuntimeException("Email already registered.");
+                }
+
+                User user = User.builder()
+                                .fullName(request.getFullName())
+                                .email(request.getEmail())
+                                .password(passwordEncoder.encode(request.getPassword()))
+                                .build();
+
+                userRepository.save(user);
+
+                return new RegisterResponse("User Registered Successfully");
         }
 
-        User user = User.builder()
-                .fullName(request.getFullName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .build();
+        @Override
+        public LoginResponse login(LoginRequest request) {
 
-        userRepository.save(user);
+                try {
 
-        return new RegisterResponse("User Registered Successfully");
-    }
+                        authenticationManager.authenticate(
+                                        new UsernamePasswordAuthenticationToken(
+                                                        request.getEmail(),
+                                                        request.getPassword()));
 
-    @Override
-    public LoginResponse login(LoginRequest request) {
+                        System.out.println("Authentication Successful");
 
-        try {
+                        User user = userRepository.findByEmail(request.getEmail())
+                                        .orElseThrow(() -> new RuntimeException("User not found"));
 
-            System.out.println("========== LOGIN ==========");
-            System.out.println("Email = " + request.getEmail());
-            System.out.println("Password = " + request.getPassword());
+                        String accessToken = jwtService.generateToken(user.getEmail());
 
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.getEmail(),
-                            request.getPassword()
-                    )
-            );
+                        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
 
-            System.out.println("Authentication Successful");
+                        return new LoginResponse(
+                                        accessToken,
+                                        refreshToken.getToken(),
+                                        "Bearer");
 
-            User user = userRepository.findByEmail(request.getEmail())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
-            String accessToken = jwtService.generateToken(user.getEmail());
-
-            RefreshToken refreshToken =
-                    refreshTokenService.createRefreshToken(user);
-
-            return new LoginResponse(
-                    accessToken,
-                    refreshToken.getToken(),
-                    "Bearer"
-            );
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
+                } catch (Exception e) {
+                        e.printStackTrace();
+                        throw e;
+                }
         }
-    }
-    @Override
-    public RefreshTokenResponse refreshToken(RefreshTokenRequest request) {
 
-        RefreshToken refreshToken = refreshTokenService
-                .verifyRefreshToken(request.getRefreshToken());
+        @Override
+        public RefreshTokenResponse refreshToken(RefreshTokenRequest request) {
 
-        String accessToken = jwtService.generateToken(
-                refreshToken.getUser().getEmail()
-        );
+                RefreshToken refreshToken = refreshTokenService
+                                .verifyRefreshToken(request.getRefreshToken());
 
-        return new RefreshTokenResponse(
-                accessToken,
-                "Bearer"
-        );
-    }
+                String accessToken = jwtService.generateToken(
+                                refreshToken.getUser().getEmail());
 
-    @Override
-    public void logout(Long userId) {
+                return new RefreshTokenResponse(
+                                accessToken,
+                                "Bearer");
+        }
 
-        refreshTokenService.deleteByUser(userId);
+        @Override
+        public void logout(Long userId) {
 
-    }
+                refreshTokenService.deleteByUser(userId);
+
+        }
 }

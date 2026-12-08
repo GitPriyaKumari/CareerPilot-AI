@@ -13,7 +13,7 @@
 
 # Uploaded resumes
 **/uploads/
-**/resumes/
+**/resumes/cd "D:\my_workspace\intellij_ws\CareerPilotAI"
 
 # Logs
 *.log

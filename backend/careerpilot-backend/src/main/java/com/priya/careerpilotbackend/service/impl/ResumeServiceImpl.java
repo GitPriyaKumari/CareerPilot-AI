@@ -1,5 +1,6 @@
 package com.priya.careerpilotbackend.service.impl;
 
+import com.priya.careerpilotbackend.dto.resume.ResumeUploadResponse;
 import com.priya.careerpilotbackend.entity.Resume;
 import com.priya.careerpilotbackend.entity.User;
 import com.priya.careerpilotbackend.repository.ResumeRepository;
@@ -33,7 +34,7 @@ public class ResumeServiceImpl implements ResumeService {
     private String uploadDir;
 
     @Override
-    public String uploadResume(String email, MultipartFile file) {
+    public ResumeUploadResponse uploadResume(String email, MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
             throw new RuntimeException("Please select a PDF file.");
@@ -54,8 +55,7 @@ public class ResumeServiceImpl implements ResumeService {
 
             byte[] signature = input.readNBytes(5);
 
-            if (!new String(signature, StandardCharsets.US_ASCII)
-                    .equals("%PDF-")) {
+            if (!new String(signature, StandardCharsets.US_ASCII).equals("%PDF-")) {
                 throw new RuntimeException("Invalid PDF file.");
             }
 
@@ -82,13 +82,10 @@ public class ResumeServiceImpl implements ResumeService {
 
             Files.copy(file.getInputStream(), savedFile);
 
-            String extractedText =
-                    pdfService.extractText(savedFile.toString());
+            String extractedText = pdfService.extractText(savedFile.toString());
 
             if (extractedText == null || extractedText.isBlank()) {
-                throw new RuntimeException(
-                        "No readable text found in the PDF."
-                );
+                throw new RuntimeException("No readable text found in the PDF.");
             }
 
             Resume resume = Resume.builder()
@@ -100,9 +97,13 @@ public class ResumeServiceImpl implements ResumeService {
                     .user(user)
                     .build();
 
-            resumeRepository.save(resume);
+            Resume savedResume = resumeRepository.save(resume);
 
-            return "Resume uploaded successfully.";
+            return ResumeUploadResponse.builder()
+                    .message("Resume uploaded successfully.")
+                    .resumeId(savedResume.getId())
+                    .fileName(savedResume.getFileName())
+                    .build();
 
         } catch (IOException e) {
 
@@ -127,8 +128,7 @@ public class ResumeServiceImpl implements ResumeService {
     public Resume getResumeById(Long resumeId, String email) {
 
         return resumeRepository.findByIdAndUserEmail(resumeId, email)
-                .orElseThrow(() ->
-                        new RuntimeException("Resume not found."));
+                .orElseThrow(() -> new RuntimeException("Resume not found."));
     }
 
     @Override
@@ -136,8 +136,7 @@ public class ResumeServiceImpl implements ResumeService {
             Long resumeId,
             String email,
             Integer resumeScore,
-            String aiAnalysis
-    ) {
+            String aiAnalysis) {
 
         Resume resume = getResumeById(resumeId, email);
 
