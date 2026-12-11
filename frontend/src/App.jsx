@@ -21,7 +21,7 @@ import InterviewHistory from "./pages/InterviewHistory";
 import InterviewResult from "./pages/InterviewResult";
 import Profile from "./pages/Profile";
 
-import "./style.css";
+import "./styles/style.css";
 
 // Protect application routes
 function ProtectedRoute() {

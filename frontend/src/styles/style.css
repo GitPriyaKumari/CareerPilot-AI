@@ -3470,3 +3470,11 @@ body {
     font-size: 26px;
   }
 }
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
